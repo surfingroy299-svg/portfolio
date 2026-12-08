@@ -60,13 +60,268 @@
         .protoctl { left: 10px; right: 10px; gap: 10px; padding: 5px 10px; }
         .protoctl__tag { font-size: var(--fs-11); }
         .protoctl__btn { padding: 0 12px; font-size: var(--fs-12); }
-        /* the question footer sticks to the viewport bottom here, so lift it clear */
-        .onboarding__foot { bottom: 64px; }
+        /* The question footer sticks to the viewport bottom here, so lift it clear.
+           The bar is 56px tall at bottom:10px, so its top edge sits at 66px - 64px
+           left a 2px overlap at every width tested. */
+        .onboarding__foot { bottom: 72px; }
+      }
+    </style>
+    <style>
+      /* Mobile fallback - added for designeroy.com, not part of the product build.
+         The prototype is desktop-first by intent; these rules make a phone visit
+         coherent rather than broken. Presentation only: the bundle's stylesheet and
+         markup are untouched. Above 620px with a fine pointer nothing here matches, so
+         a desktop window renders exactly as before; a desktop window narrowed under 620px
+         does pick up the layout fixes, which is intended - it has the same overlap a
+         phone does. The gate is the exception to the media-query rule: it is plain CSS
+         held back by the [hidden] attribute, which only the script below removes.
+
+         Root cause, measured: .statenav is 426px wide and .topbar__back 108px, so the
+         pair needs a 582px viewport. Below that they collapse into one grid column and
+         overlap by 67px, AND the document overflows to 449px. Mobile browsers answer
+         that by expanding the layout viewport (449x973 at 375x812 of glass) and zooming
+         the page out. position:fixed then resolves against that expanded box, which is
+         what pushes the inspect overlay's close button (right:404), its chat trigger
+         (bottom:940) and its zoom control (right:412) off-screen, and what shrinks all
+         type by ~17%. Keeping the nav inside the viewport is what brings them back. */
+
+      @media (max-width: 620px) {
+        /* Give the back control its own column, and drop the step numerals so all four
+           labels fit (307px of 307px at 375 wide). overflow-x:auto is the safety net
+           below ~360px, where the labels alone still exceed the rail - and the standing
+           guarantee that the nav can never widen the layout viewport again. */
+        .topbar { grid-template-columns: auto minmax(0, 1fr); padding: 0 10px; gap: 4px; }
+        .topbar__back {
+          flex: none;
+          min-width: 44px;
+          min-height: 44px;
+          padding: 6px;
+          white-space: nowrap;
+        }
+        /* Clipped rather than display:none, so the button keeps its accessible name. */
+        .topbar__back span {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
+        }
+        .statenav {
+          min-width: 0;
+          overflow-x: auto;
+          scrollbar-width: none;
+          -webkit-overflow-scrolling: touch;
+        }
+        .statenav::-webkit-scrollbar { display: none; }
+        .statenav__index { display: none; }
+        .statenav__item { flex: none; min-height: 44px; padding: 0 6px; }
+        .statenav__item:after { left: 6px; right: 6px; }
+
+        /* The endnote's monospace line is white-space:nowrap inside a flex row, which
+           is the only overflow the nav fix does not cover (12px at 320). */
+        .endnote { flex-wrap: wrap; }
+
+        /* The inspect spec table is repeat(4, 1fr) - 70px a column at 375 wide, where
+           the CONSTRUCTION term alone needs 92px. It spills out of its cell and lands on
+           top of the TAIL term beside it, and the values break mid-token. Two columns
+           give each cell ~141px, which clears the longest term. */
+        .specgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      /* Touch-primary devices, regardless of orientation. A desktop window narrowed to
+         phone width reports pointer:fine, so none of this reaches a mouse user; a
+         laptop with a touchscreen also reports fine for its primary pointer. */
+      @media (pointer: coarse) {
+        /* iOS Safari zooms the page when a focused field is under 16px and does not
+           zoom back out - which would re-create the layout-viewport problem above.
+           Deliberately generic: the bundle has three text inputs at 15px
+           (.chat__input, .field__control, .calib__input) and naming them individually
+           is how one gets missed. The hidden .choice__input radios and .slider__input
+           ranges carry no text, so this does not move anything.
+           The bare element selectors are the catch-all; the class selectors below match
+           the bundle's own specificity and win on document order, since this stylesheet
+           is served after it. */
+        input,
+        textarea,
+        select { font-size: 16px; }
+        .chat__input,
+        .field__control,
+        .calib__input { font-size: 16px; }
+
+        /* 44px minimum targets. The inspect close button is the important one: the flex
+           head squeezes it from 44px to 27px wide. */
+        .inspect__head .iconbtn { flex: none; }
+        .segmented__item { display: inline-flex; align-items: center; min-height: 44px; }
+        .inspect .btn,
+        .onboarding__foot .btn { min-height: 44px; }
+
+        /* Keep modal scrolling from chaining to the page behind it. .inspect__info is
+           the element that actually scrolls at this size (2254px of content in a 290px
+           box); .inspect__body only scrolls at some sizes, so both are covered. */
+        .inspect__body,
+        .inspect__info { overscroll-behavior: contain; }
+
+        /* .chat__panel caps itself with 100vh, which ignores mobile browser chrome. */
+        .chat__panel { max-height: min(560px, calc(100dvh - 160px)); }
+      }
+
+      /* The inspect header costs 162px before any board is visible - 20% of a portrait
+         phone and 37% of a 390px-tall landscape one. The width query above does not fire
+         at 844x390, so the short-viewport branch is scoped to touch to keep a short
+         desktop window untouched. */
+      @media (max-width: 620px), (pointer: coarse) and (max-height: 560px) {
+        .inspect__head { padding: 16px 20px 14px; gap: 14px; }
+        .inspect__title { margin-top: 2px; font-size: var(--fs-display-sm); }
+        .inspect__dims { margin-top: 4px; }
+      }
+
+      /* Desktop-first entry gate. Hidden by default and revealed only by the script
+         below, which requires a coarse primary pointer - so no desktop window size can
+         summon it. z-index clears .toast-host (60) and .protoctl (30). */
+      #mgate {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 24px;
+        background: var(--paper);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      #mgate[hidden] { display: none; }
+      .mgate__panel { width: 100%; max-width: 30rem; }
+      .mgate__eyebrow {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: var(--fs-11);
+        letter-spacing: var(--ls-label);
+        text-transform: uppercase;
+        color: var(--ink-3);
+      }
+      .mgate__title {
+        margin: 16px 0 0;
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: var(--fs-display-sm);
+        line-height: var(--lh-display);
+        letter-spacing: var(--ls-display);
+        color: var(--ink);
+      }
+      .mgate__body {
+        margin: 16px 0 0;
+        font-size: var(--fs-17);
+        line-height: var(--lh-body);
+        color: var(--ink-2);
+      }
+      .mgate__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 28px;
+        min-height: 48px;
+        padding: 0 22px;
+        font: inherit;
+        font-size: var(--fs-15);
+        font-weight: 500;
+        color: var(--paper-raised);
+        background: var(--tide);
+        border: 1px solid var(--tide);
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .mgate__btn:focus-visible { outline: 2px solid var(--tide); outline-offset: 3px; }
+      /* --ink-2, not the --ink-3 used for the eyebrow: this line carries the actual
+         recommendation, and --ink-3 on --paper is 3.52:1, under WCAG AA. --ink-2 is
+         7.3:1. The eyebrow keeps --ink-3 to match the bundle's own label convention. */
+      .mgate__foot {
+        margin: 18px 0 0;
+        font-size: var(--fs-13);
+        line-height: var(--lh-body);
+        color: var(--ink-2);
       }
     </style>
   </head>
   <body>
     <div id="root"></div>
+
+    <!-- Desktop-first entry gate - added for designeroy.com, not part of the product
+         build. Static markup so it can paint before React boots; revealed only by the
+         script below. A sibling of #root, so "Continue anyway" is a pure dismiss: the
+         app has already mounted and laid out underneath, untouched. -->
+    <div id="mgate" hidden>
+      <div class="mgate__panel" role="dialog" aria-modal="true" aria-labelledby="mgate-title">
+        <p class="mgate__eyebrow">Quiver &middot; Prototype</p>
+        <h1 class="mgate__title" id="mgate-title">Built for a bigger screen</h1>
+        <p class="mgate__body">
+          Quiver is a desktop prototype &mdash; the board comparison and inspection
+          views were designed for the room a laptop gives them.
+        </p>
+        <p class="mgate__body">
+          You&rsquo;re welcome to look around on your phone. Some screens will feel tight.
+        </p>
+        <button type="button" class="mgate__btn" id="mgate-go">Continue anyway</button>
+        <p class="mgate__foot">
+          Or open designeroy.com/quiver-demo on a desktop for the full experience.
+        </p>
+      </div>
+    </div>
+    <script>
+      // Desktop-first entry gate - added for designeroy.com, not part of the product
+      // build. Runs inline during parse, so the gate is up before the deferred module
+      // bundle executes and React paints behind it.
+      (function () {
+        var gate = document.getElementById('mgate');
+        if (!gate) return;
+
+        // Two conditions, both required. pointer:coarse is the primary input device, so
+        // a desktop window dragged down to phone width still reports fine and never sees
+        // the gate - and neither does a laptop with a touchscreen, whose primary pointer
+        // is its trackpad. Math.min covers landscape, which a width-only test misses
+        // (844x390 -> 390).
+        var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        var small = Math.min(window.innerWidth, window.innerHeight) <= 560;
+        if (!coarse || !small) return;
+
+        // localStorage, not sessionStorage: every link to this demo from the case study
+        // is target="_blank" rel="noopener", and such a tab starts with an empty
+        // sessionStorage - so the gate would reappear on each of the four links.
+        var KEY = 'quiver.mgate.dismissed';
+        try { if (localStorage.getItem(KEY) === '1') return; } catch (e) {}
+
+        var root = document.getElementById('root');
+        var btn = document.getElementById('mgate-go');
+        var restoreFocus = document.activeElement;
+
+        gate.hidden = false;
+        // aria-hidden rather than inert: inert would also swallow the programmatic
+        // click that the ?start=sample shim below depends on.
+        if (root) root.setAttribute('aria-hidden', 'true');
+        document.documentElement.style.overflow = 'hidden';
+        btn.focus();
+
+        function onKey(e) {
+          if (e.key === 'Escape') { dismiss(); return; }
+          // One focusable element, so the trap is just: keep it here.
+          if (e.key === 'Tab') { e.preventDefault(); btn.focus(); }
+        }
+
+        function dismiss() {
+          gate.hidden = true;
+          if (root) root.removeAttribute('aria-hidden');
+          document.documentElement.style.overflow = '';
+          try { localStorage.setItem(KEY, '1'); } catch (e) {}
+          document.removeEventListener('keydown', onKey, true);
+          btn.removeEventListener('click', dismiss);
+          if (restoreFocus && restoreFocus.focus) restoreFocus.focus();
+        }
+
+        btn.addEventListener('click', dismiss);
+        document.addEventListener('keydown', onKey, true);
+      })();
+    </script>
     <script>
       // Portfolio demo affordance - added for designeroy.com, not part of the product
       // build. Marks the build's own skip control so the stylesheet above can give it
