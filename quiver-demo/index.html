@@ -87,10 +87,12 @@
 
       @media (max-width: 620px) {
         /* Give the back control its own column, and drop the step numerals so all four
-           labels fit (307px of 307px at 375 wide). overflow-x:auto is the safety net
-           below ~360px, where the labels alone still exceed the rail - and the standing
-           guarantee that the nav can never widen the layout viewport again. */
-        .topbar { grid-template-columns: auto minmax(0, 1fr); padding: 0 10px; gap: 4px; }
+           labels fit. The bar keeps the page's own --gutter so it lines up with the
+           content below it, and the 12px column gap stops the bare back arrow reading
+           as a fifth nav item. overflow-x:auto is the safety net below ~375px, where
+           the labels alone exceed the rail - and the standing guarantee that the nav
+           can never widen the layout viewport again. */
+        .topbar { grid-template-columns: auto minmax(0, 1fr); padding: 0 var(--gutter); gap: 12px; }
         .topbar__back {
           flex: none;
           min-width: 44px;
@@ -108,6 +110,10 @@
           white-space: nowrap;
         }
         .statenav {
+          /* "safe" keeps the start of the list reachable once the rail overflows. A
+             browser without it drops the whole declaration and the nav packs left,
+             which is the old behaviour - so there is no state where items are stranded. */
+          justify-content: safe flex-end;
           min-width: 0;
           overflow-x: auto;
           scrollbar-width: none;
@@ -115,8 +121,8 @@
         }
         .statenav::-webkit-scrollbar { display: none; }
         .statenav__index { display: none; }
-        .statenav__item { flex: none; min-height: 44px; padding: 0 6px; }
-        .statenav__item:after { left: 6px; right: 6px; }
+        .statenav__item { flex: none; min-height: 44px; padding: 0 4px; }
+        .statenav__item:after { left: 4px; right: 4px; }
 
         /* The endnote's monospace line is white-space:nowrap inside a flex row, which
            is the only overflow the nav fix does not cover (12px at 320). */
@@ -127,6 +133,22 @@
            top of the TAIL term beside it, and the values break mid-token. Two columns
            give each cell ~141px, which clears the longest term. */
         .specgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      /* Below 375 the four labels no longer fit the rail at --fs-15 once the bar is
+         inset by the page gutter: at 360 the last one was clipped to "Tail & Fir",
+         which reads as broken rather than as a nav you can swipe. One step down the
+         type scale buys 30px and lands all four inside 360. Scoped to 374 and under
+         so every current iPhone (375 and up) keeps the full size. 320 still scrolls,
+         exactly as it did before any of this - overflow-x:auto carries it. */
+      @media (max-width: 374px) {
+        /* 8px rather than 12 here: at 360 the labels come to exactly the rail width,
+           and this hands back 4px of headroom for font metrics that differ from
+           Chrome's. Still twice the 4px the back arrow started with. */
+        .topbar { gap: 8px; }
+        .statenav { gap: 2px; }
+        .statenav__item { padding: 0 3px; font-size: var(--fs-13); }
+        .statenav__item:after { left: 3px; right: 3px; }
       }
 
       /* Touch-primary devices, regardless of orientation. A desktop window narrowed to
@@ -185,11 +207,21 @@
         z-index: 100;
         display: flex;
         align-items: center;
+        /* Second declaration, not a replacement: a browser without "safe" drops this
+           line and keeps plain center above, rather than falling back to stretch.
+           Where it is supported it stops centring from pushing the top of a tall
+           panel out of reach on a short screen. */
+        align-items: safe center;
         justify-content: center;
         padding: 32px 24px;
         background: var(--paper);
         overflow-y: auto;
         overscroll-behavior: contain;
+      }
+      /* A landscape phone is ~390px tall. The panel is 334, so the default 32px bands
+         tip it 4px into scrolling - enough to bounce, for no reason. */
+      @media (pointer: coarse) and (max-height: 430px) {
+        #mgate { padding: 20px 24px; }
       }
       #mgate[hidden] { display: none; }
       .mgate__panel { width: 100%; max-width: 30rem; }
@@ -215,6 +247,44 @@
         font-size: var(--fs-17);
         line-height: var(--lh-body);
         color: var(--ink-2);
+      }
+      /* Desktop yes / phone no, shown before the sentence that explains it. The tick
+         and the cross differ in shape as well as colour, and the DESKTOP / PHONE
+         labels say it in words, so nothing here rests on colour alone. Both marks are
+         5.5:1 on --paper, which is AA. */
+      .mgate__devices {
+        display: flex;
+        gap: 30px;
+        margin: 26px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .mgate__device { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+      .mgate__devicerow { display: flex; align-items: center; gap: 7px; }
+      .mgate__screen { color: var(--ink-2); }
+      .mgate__device--no .mgate__screen { color: var(--ink-3); }
+      .mgate__mark--yes { color: #2f6b4a; }
+      .mgate__mark--no { color: #a4402f; }
+      /* --ink-2, not the --ink-3 the eyebrow uses. These two words are what carries
+         the tick and the cross for anyone who cannot separate the colours, so they are
+         content, not decoration - and --ink-3 on --paper is 3.52:1, under AA. */
+      .mgate__devicelabel {
+        font-family: var(--font-mono);
+        font-size: var(--fs-11);
+        letter-spacing: var(--ls-label);
+        text-transform: uppercase;
+        color: var(--ink-2);
+      }
+      /* Keeps the URL whole when the line wraps at 320, instead of breaking it after
+         the slash. 26 characters at --fs-13 is 169px, so it always has room of its own. */
+      .mgate__url { white-space: nowrap; }
+      .mgate__sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       .mgate__btn {
         display: inline-flex;
@@ -254,17 +324,50 @@
     <div id="mgate" hidden>
       <div class="mgate__panel" role="dialog" aria-modal="true" aria-labelledby="mgate-title">
         <p class="mgate__eyebrow">Quiver &middot; Prototype</p>
-        <h1 class="mgate__title" id="mgate-title">Built for a bigger screen</h1>
+        <h1 class="mgate__title" id="mgate-title">This app was built for desktop</h1>
+
+        <ul class="mgate__devices">
+          <li class="mgate__device">
+            <span class="mgate__devicerow">
+              <svg class="mgate__screen" width="38" height="38" viewBox="0 0 38 38" fill="none"
+                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                   stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="2.8" y="6.8" width="32.4" height="21.4" rx="2.2" />
+                <path d="M19 28.2v4.2M13 32.4h12" />
+              </svg>
+              <svg class="mgate__mark--yes" width="20" height="20" viewBox="0 0 20 20" fill="none"
+                   stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                   stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M4 10.4 8.2 14.6 16 5.6" />
+              </svg>
+            </span>
+            <span class="mgate__devicelabel">Desktop<span class="mgate__sr"> &mdash; recommended</span></span>
+          </li>
+          <li class="mgate__device mgate__device--no">
+            <span class="mgate__devicerow">
+              <svg class="mgate__screen" width="38" height="38" viewBox="0 0 38 38" fill="none"
+                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                   stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="12.2" y="3.8" width="13.6" height="30.4" rx="2.6" />
+                <path d="M16.8 30.6h4.4" />
+              </svg>
+              <svg class="mgate__mark--no" width="20" height="20" viewBox="0 0 20 20" fill="none"
+                   stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                   stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M5.2 5.2 14.8 14.8M14.8 5.2 5.2 14.8" />
+              </svg>
+            </span>
+            <span class="mgate__devicelabel">Phone<span class="mgate__sr"> &mdash; not recommended</span></span>
+          </li>
+        </ul>
+
         <p class="mgate__body">
-          Quiver is a desktop prototype &mdash; the board comparison and inspection
-          views were designed for the room a laptop gives them.
-        </p>
-        <p class="mgate__body">
-          You&rsquo;re welcome to look around on your phone. Some screens will feel tight.
+          The board comparison and inspection views need the room a laptop gives them.
+          Some screens here will feel tight.
         </p>
         <button type="button" class="mgate__btn" id="mgate-go">Continue anyway</button>
         <p class="mgate__foot">
-          Or open designeroy.com/quiver-demo on a desktop for the full experience.
+          Full experience at <span class="mgate__url">designeroy.com/quiver-demo</span>
         </p>
       </div>
     </div>
@@ -308,18 +411,29 @@
           if (e.key === 'Tab') { e.preventDefault(); btn.focus(); }
         }
 
+        // btn.focus() above is not the last word: when ?start=sample advances the app
+        // underneath, React moves focus to the stage heading it just mounted. That
+        // heading lives in #root, which is aria-hidden while the gate is up - so focus
+        // would be sitting in a subtree hidden from assistive tech. Pull it back.
+        function onFocusIn(e) {
+          if (!gate.contains(e.target)) btn.focus();
+        }
+
         function dismiss() {
           gate.hidden = true;
           if (root) root.removeAttribute('aria-hidden');
           document.documentElement.style.overflow = '';
           try { localStorage.setItem(KEY, '1'); } catch (e) {}
           document.removeEventListener('keydown', onKey, true);
+          // Off before the restore below, or it would bounce focus straight back.
+          document.removeEventListener('focusin', onFocusIn, true);
           btn.removeEventListener('click', dismiss);
           if (restoreFocus && restoreFocus.focus) restoreFocus.focus();
         }
 
         btn.addEventListener('click', dismiss);
         document.addEventListener('keydown', onKey, true);
+        document.addEventListener('focusin', onFocusIn, true);
       })();
     </script>
     <script>
