@@ -218,11 +218,6 @@
         overflow-y: auto;
         overscroll-behavior: contain;
       }
-      /* A landscape phone is ~390px tall. The panel is 334, so the default 32px bands
-         tip it 4px into scrolling - enough to bounce, for no reason. */
-      @media (pointer: coarse) and (max-height: 430px) {
-        #mgate { padding: 20px 24px; }
-      }
       #mgate[hidden] { display: none; }
       .mgate__panel { width: 100%; max-width: 30rem; }
       .mgate__eyebrow {
@@ -254,13 +249,13 @@
          5.5:1 on --paper, which is AA. */
       .mgate__devices {
         display: flex;
-        gap: 30px;
+        gap: 36px;
         margin: 26px 0 0;
         padding: 0;
         list-style: none;
       }
-      .mgate__device { display: flex; flex-direction: column; align-items: center; gap: 9px; }
-      .mgate__devicerow { display: flex; align-items: center; gap: 7px; }
+      .mgate__device { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .mgate__devicerow { display: flex; align-items: center; gap: 10px; }
       .mgate__screen { color: var(--ink-2); }
       .mgate__device--no .mgate__screen { color: var(--ink-3); }
       .mgate__mark--yes { color: #2f6b4a; }
@@ -312,6 +307,17 @@
         line-height: var(--lh-body);
         color: var(--ink-2);
       }
+
+      /* A landscape phone is ~390px tall and the panel is 353, so the default bands tip
+         it into scrolling for no reason. This has to sit AFTER the rules it overrides:
+         .mgate__devices below is a single class like this one, so document order is what
+         decides it - which is why the first attempt at this block, placed up beside
+         #mgate, only ever won on the padding (an id outranks a class, a class does not). */
+      @media (pointer: coarse) and (max-height: 430px) {
+        #mgate { padding: 20px 24px; }
+        .mgate__devices { margin-top: 18px; gap: 32px; }
+        .mgate__btn { margin-top: 22px; }
+      }
     </style>
   </head>
   <body>
@@ -329,32 +335,32 @@
         <ul class="mgate__devices">
           <li class="mgate__device">
             <span class="mgate__devicerow">
-              <svg class="mgate__screen" width="38" height="38" viewBox="0 0 38 38" fill="none"
-                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+              <svg class="mgate__screen" width="56" height="56" viewBox="0 0 56 56" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round"
                    stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <rect x="2.8" y="6.8" width="32.4" height="21.4" rx="2.2" />
-                <path d="M19 28.2v4.2M13 32.4h12" />
+                <rect x="4" y="9.5" width="48" height="32" rx="3.2" />
+                <path d="M28 41.5v6M19 47.5h18" />
               </svg>
-              <svg class="mgate__mark--yes" width="20" height="20" viewBox="0 0 20 20" fill="none"
-                   stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+              <svg class="mgate__mark--yes" width="30" height="30" viewBox="0 0 30 30" fill="none"
+                   stroke="currentColor" stroke-width="3.2" stroke-linecap="round"
                    stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <path d="M4 10.4 8.2 14.6 16 5.6" />
+                <path d="M6 15.6 12.3 21.9 24 8.4" />
               </svg>
             </span>
             <span class="mgate__devicelabel">Desktop<span class="mgate__sr"> &mdash; recommended</span></span>
           </li>
           <li class="mgate__device mgate__device--no">
             <span class="mgate__devicerow">
-              <svg class="mgate__screen" width="38" height="38" viewBox="0 0 38 38" fill="none"
-                   stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+              <svg class="mgate__screen" width="56" height="56" viewBox="0 0 56 56" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round"
                    stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <rect x="12.2" y="3.8" width="13.6" height="30.4" rx="2.6" />
-                <path d="M16.8 30.6h4.4" />
+                <rect x="17" y="5.5" width="22" height="45" rx="4.5" />
+                <path d="M25 45h6" />
               </svg>
-              <svg class="mgate__mark--no" width="20" height="20" viewBox="0 0 20 20" fill="none"
-                   stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+              <svg class="mgate__mark--no" width="30" height="30" viewBox="0 0 30 30" fill="none"
+                   stroke="currentColor" stroke-width="3.2" stroke-linecap="round"
                    stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <path d="M5.2 5.2 14.8 14.8M14.8 5.2 5.2 14.8" />
+                <path d="M7.8 7.8 22.2 22.2M22.2 7.8 7.8 22.2" />
               </svg>
             </span>
             <span class="mgate__devicelabel">Phone<span class="mgate__sr"> &mdash; not recommended</span></span>
