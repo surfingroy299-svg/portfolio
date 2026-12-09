@@ -388,12 +388,12 @@
         var small = Math.min(window.innerWidth, window.innerHeight) <= 560;
         if (!coarse || !small) return;
 
-        // localStorage, not sessionStorage: every link to this demo from the case study
-        // is target="_blank" rel="noopener", and such a tab starts with an empty
-        // sessionStorage - so the gate would reappear on each of the four links.
-        var KEY = 'quiver.mgate.dismissed';
-        try { if (localStorage.getItem(KEY) === '1') return; } catch (e) {}
-
+        // No "already seen it" flag, deliberately. Every entry into the demo raises the
+        // gate, because the whole point is to stop someone carrying on down a phone -
+        // and remembering a dismissal would wave most visitors straight past it. The
+        // cost is low: all four links from the case study are target="_blank", so a
+        // visitor only meets it when they actually open the demo, and the app is a SPA
+        // that never reloads underneath them once they are in.
         var root = document.getElementById('root');
         var btn = document.getElementById('mgate-go');
         var restoreFocus = document.activeElement;
@@ -423,7 +423,6 @@
           gate.hidden = true;
           if (root) root.removeAttribute('aria-hidden');
           document.documentElement.style.overflow = '';
-          try { localStorage.setItem(KEY, '1'); } catch (e) {}
           document.removeEventListener('keydown', onKey, true);
           // Off before the restore below, or it would bounce focus straight back.
           document.removeEventListener('focusin', onFocusIn, true);
