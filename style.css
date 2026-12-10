@@ -66,11 +66,20 @@ body[data-starfield] .nav {
 
 /* The hero's glow stays — it is part of the page's identity — but pulled back so
    it reads as a distant nebula behind the stars instead of two effects competing
-   for the same corner. */
+   for the same corner.
+
+   Worth knowing before anyone reaches for these numbers again: this layer is far
+   quieter on screen than its alphas suggest. Its own grain filter ends in
+   feComposite operator="in", which costs it roughly 8× — measured on the rendered
+   page, the whole range from alpha 0.12 to 0.8 moves the corner by about two RGB
+   values in total, and the original 0.26 lifted it by 0.7. The response is linear
+   in alpha, so 0.20 and 0.155 are a real reduction of about a quarter; it is just
+   a quarter of very little. If this glow should actually read as a nebula, the
+   lever is the filter, not the alpha. */
 body[data-starfield] .hero::before {
   background:
-    radial-gradient(ellipse 55% 65% at 5% 100%, rgba(123, 47, 190, 0.16) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 60% at 95% 0%, rgba(0, 122, 255, 0.12) 0%, transparent 60%);
+    radial-gradient(ellipse 55% 65% at 5% 100%, rgba(123, 47, 190, 0.20) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 95% 0%, rgba(0, 122, 255, 0.155) 0%, transparent 60%);
 }
 
 /* ── SCROLLBAR — subtle, thin, still functional ── */

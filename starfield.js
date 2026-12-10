@@ -56,9 +56,15 @@
     tailScale: 5,          // px — how fast a lengthening trail gives up its light
     tailCurve: 1.15,       // the falloff's steepness — see the note at the draw call
     maxDelta:  150,        // px/frame — velocity clamp, so a jump cannot spike the streaks
-    attackMs:  26,         // velocity low-pass, speeding up — a time constant, not a
+    attackMs:  45,         // velocity low-pass, speeding up — a time constant, not a
     releaseMs: 95,         // per-frame factor, so a 30fps phone settles in the same
-                           // quarter-second a 120Hz laptop does
+                           // quarter-second a 120Hz laptop does. The attack is
+                           // deliberately not instant: one wheel notch is a single
+                           // 100px frame, and at a shorter constant that lone jolt
+                           // alone would throw two thirds of the full trail across
+                           // the screen while someone is just reading. Sustained
+                           // speed still saturates within a few frames, so the
+                           // effect answers to travel rather than to a twitch.
     restVel:   0.5,        // px/frame — below this a trail is sub-pixel: stop the loop
     starColor: '#eef3ff'   // near-white with a cold cast; all colour comes from the base
   };
@@ -289,7 +295,12 @@
   // A restored scroll position (back button, bfcache, #hash load) must not be
   // read as one enormous frame of travel.
   function reseat() {
-    lastY = scrollY = scrollTop();
+    lastY = scrollTop();
+    // In still mode the field is pinned at offset 0 and must stay there: a
+    // Contact click or a return to the tab would otherwise reseat it to the
+    // current scroll position and leave every layer parked at a parallax
+    // offset, which is travel — exactly what reduced motion asked us not to do.
+    scrollY = stillMode() ? 0 : lastY;
     vel = 0;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     running = false;
