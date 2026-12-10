@@ -4,6 +4,7 @@
 
 :root {
   --bg: #1a1a1a;
+  --bg-rgb: 26, 26, 26;   /* --bg as channels, for rgba() fades that need the page colour */
   --bg2: #222222;
   --border: #2a2a2a;
   --text: #ffffff;
@@ -24,18 +25,23 @@ body {
 }
 
 /* ── NIGHT SKY BACKGROUND ──
-   Opt-in per page through <body data-starfield> — the homepage only for now.
-   starfield.js injects the canvas; this block darkens the surface it sits on and
-   keeps everything painted above it legible. Drop the attribute and the page is
-   back to the standard #1a1a1a surface with nothing else changed.
+   Opt-in per page through <body data-starfield>: bare on the homepage, "quiet"
+   on every other page. starfield.js reads that value and runs the stars one stop
+   down for "quiet" — this block is identical either way, because what changes
+   between pages is the light in the sky, not the surface under it. The script
+   injects the canvas; this block darkens the surface it sits on and keeps
+   everything painted above it legible. Drop the attribute and the page is back
+   to the standard #1a1a1a surface with nothing else changed.
 
    The base goes near-black with a cold cast: that is what reads as night rather
-   than as switched-off grey, and it gives thin stars room to register. The
-   hairline steps up from the new base by the same amount it used to step up from
-   #1a1a1a, so dividers keep the weight they were drawn at instead of gaining
-   contrast for free on a darker ground. */
+   than as switched-off grey, and it gives thin stars room to register. Every
+   other surface token moves with it by exactly the step it had from #1a1a1a —
+   the hairline +16, the raised panel +8 — so dividers and panels keep the weight
+   they were drawn at instead of gaining contrast for free on a darker ground. */
 body[data-starfield] {
   --bg: #101217;
+  --bg-rgb: 16, 18, 23;
+  --bg2: #181a1f;
   --border: #202227;
 }
 
@@ -62,6 +68,20 @@ body[data-starfield] .nav {
 }
 @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
   body[data-starfield] .nav { background: var(--bg); }
+}
+
+/* Between 641 and 1100px the workflow map becomes a second sticky bar directly
+   under the nav. Left solid it would cut a starless strip across the sky right
+   below a glass one; matched, the two read as one surface. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  body[data-starfield] .wf-map {
+    background: rgba(16, 18, 23, 0.72);
+    -webkit-backdrop-filter: blur(14px) saturate(118%);
+    backdrop-filter: blur(14px) saturate(118%);
+  }
+  @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    body[data-starfield] .wf-map { background: var(--bg); }
+  }
 }
 
 /* The hero's glow stays — it is part of the page's identity — but pulled back so

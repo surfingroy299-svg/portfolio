@@ -44,16 +44,18 @@
     .about-hero-overlay {
       position: absolute;
       inset: 0;
+      /* fades the portrait into whatever the page surface is — the stops follow
+         --bg-rgb rather than naming a colour, so they cannot drift from it */
       background: linear-gradient(
         to bottom,
         transparent 0%,
         transparent 28%,
-        rgba(26, 26, 26, 0.06) 42%,
-        rgba(26, 26, 26, 0.22) 54%,
-        rgba(26, 26, 26, 0.52) 66%,
-        rgba(26, 26, 26, 0.80) 78%,
-        rgba(26, 26, 26, 0.94) 88%,
-        #1a1a1a 96%
+        rgba(var(--bg-rgb), 0.06) 42%,
+        rgba(var(--bg-rgb), 0.22) 54%,
+        rgba(var(--bg-rgb), 0.52) 66%,
+        rgba(var(--bg-rgb), 0.80) 78%,
+        rgba(var(--bg-rgb), 0.94) 88%,
+        rgb(var(--bg-rgb)) 96%
       );
     }
 
@@ -252,7 +254,7 @@
       })(window, document, "clarity", "script", "yej298a69u");
   </script>
 </head>
-<body>
+<body data-starfield="quiet">
 
   <header class="nav">
     <a href="index.html" class="nav-logo" data-bold="Roy Vanounou">Roy Vanounou</a>
@@ -360,6 +362,7 @@
 
   </main>
 
+  <script src="starfield.js"></script>
   <script src="site.js"></script>
 </body>
 </html>

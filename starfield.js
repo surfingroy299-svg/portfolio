@@ -5,6 +5,16 @@
    file and that one attribute are involved — removing either reverts the page
    with no other change.
 
+   Two intensities, set by that attribute's value:
+
+     data-starfield           full — the homepage, where the sky is part of what
+                              the page is showing you.
+     data-starfield="quiet"   the same sky one stop down — every other page,
+                              where the work is the subject and the background's
+                              only job is to stay out of its way. Identical seed,
+                              layout and depths: leaving the homepage reads as
+                              the same sky dimmed, not as a different one.
+
    Three behaviours, in order of how often they are seen:
 
    1. AT REST the field is completely still. No drift, no twinkle. A background
@@ -49,8 +59,11 @@
       { depth: 0.12, r: [0.60, 1.05], a: [0.28, 0.52], share: 0.34 },   // mid
       { depth: 0.26, r: [0.80, 1.45], a: [0.40, 0.74], share: 0.20 }    // near
     ],
-    beacons:   0.05,       // share of the stars that carry a soft halo — a few points of
+    beacons:    0.05,      // share of the stars that carry a soft halo — a few points of
                            // focus, scaled to the field so a phone gets 5 and not 7
+    beaconR:    [1.30, 1.90],
+    beaconA:    [0.72, 0.92],
+    beaconGlow: [0.09, 0.14],
     exposure:  1.35,       // shutter exaggeration: streak length per px of travel
     maxStreak: 26,         // px — the ceiling that keeps a fast flick tasteful
     tailScale: 5,          // px — how fast a lengthening trail gives up its light
@@ -68,6 +81,25 @@
     restVel:   0.5,        // px/frame — below this a trail is sub-pixel: stop the loop
     starColor: '#eef3ff'   // near-white with a cold cast; all colour comes from the base
   };
+
+  // ── Page intensity ────────────────────────────────────────────────────────
+  // Quiet mode scales the light and leaves the composition alone. Halos take the
+  // deepest cut of all: a halo exists to be a point of focus, and a point of
+  // focus is the one thing a case-study page must not spend on its background.
+  // Trails get shorter as well as fainter — the tail falloff makes a short trail
+  // brighter per pixel, so length and alpha together are what actually lower the
+  // total light thrown: ~18px at 0.6 alpha is 59% of the homepage's 26px.
+  var QUIET = (document.body.getAttribute('data-starfield') || '').trim() === 'quiet';
+  if (QUIET) {
+    for (var qi = 0; qi < CFG.layers.length; qi++) {
+      var qa = CFG.layers[qi].a;
+      CFG.layers[qi].a = [qa[0] * 0.60, qa[1] * 0.60];
+    }
+    CFG.beaconA    = [CFG.beaconA[0]    * 0.60, CFG.beaconA[1]    * 0.60];
+    CFG.beaconGlow = [CFG.beaconGlow[0] * 0.35, CFG.beaconGlow[1] * 0.35];
+    CFG.exposure  *= 0.80;
+    CFG.maxStreak  = 18;
+  }
 
   var TAU = Math.PI * 2;
 
@@ -149,10 +181,10 @@
     scatter(Math.max(3, Math.round(total * CFG.beacons)), function (x, y) {
       stars.push({
         x: x, y: y,
-        r: lerp(1.3, 1.9, rnd()),
-        a: lerp(0.72, 0.92, rnd()),
+        r: lerp(CFG.beaconR[0], CFG.beaconR[1], rnd()),
+        a: lerp(CFG.beaconA[0], CFG.beaconA[1], rnd()),
         d: CFG.layers[2].depth,
-        glow: lerp(0.09, 0.14, rnd())
+        glow: lerp(CFG.beaconGlow[0], CFG.beaconGlow[1], rnd())
       });
     });
   }
