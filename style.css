@@ -23,6 +23,56 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ── NIGHT SKY BACKGROUND ──
+   Opt-in per page through <body data-starfield> — the homepage only for now.
+   starfield.js injects the canvas; this block darkens the surface it sits on and
+   keeps everything painted above it legible. Drop the attribute and the page is
+   back to the standard #1a1a1a surface with nothing else changed.
+
+   The base goes near-black with a cold cast: that is what reads as night rather
+   than as switched-off grey, and it gives thin stars room to register. The
+   hairline steps up from the new base by the same amount it used to step up from
+   #1a1a1a, so dividers keep the weight they were drawn at instead of gaining
+   contrast for free on a darker ground. */
+body[data-starfield] {
+  --bg: #101217;
+  --border: #202227;
+}
+
+/* The canvas: fixed, behind everything, inert. inset: 0 rather than 100vw/100vh —
+   viewport units here widen the layout viewport on mobile. z-index: -1 sits above
+   the page background (painted by the root) and below every bit of content. */
+.starfield {
+  position: fixed;
+  inset: 0;
+  width: 100%;         /* a canvas is a replaced element: inset alone would leave  */
+  height: 100%;        /* it at its intrinsic 300×150 instead of filling the frame */
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+}
+
+/* The fixed header must stay opaque enough to read while content scrolls under
+   it, but a solid bar punches a starless strip across the sky. Glass keeps both:
+   the stars read through it, softened, and the content under it blurs away. */
+body[data-starfield] .nav {
+  background: rgba(16, 18, 23, 0.72);   /* --bg at 72% */
+  -webkit-backdrop-filter: blur(14px) saturate(118%);
+  backdrop-filter: blur(14px) saturate(118%);
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  body[data-starfield] .nav { background: var(--bg); }
+}
+
+/* The hero's glow stays — it is part of the page's identity — but pulled back so
+   it reads as a distant nebula behind the stars instead of two effects competing
+   for the same corner. */
+body[data-starfield] .hero::before {
+  background:
+    radial-gradient(ellipse 55% 65% at 5% 100%, rgba(123, 47, 190, 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 95% 0%, rgba(0, 122, 255, 0.12) 0%, transparent 60%);
+}
+
 /* ── SCROLLBAR — subtle, thin, still functional ── */
 html::-webkit-scrollbar { width: 5px; height: 5px; }
 html::-webkit-scrollbar-track { background: transparent; }
