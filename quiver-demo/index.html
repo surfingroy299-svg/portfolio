@@ -460,21 +460,41 @@
     <script>
       // Portfolio entry shim — added for designeroy.com, not part of the product build.
       // The journey stage is held in React state and deliberately kept out of the URL
-      // (the comparison rewrites location.hash on scroll), so sample mode cannot be
-      // deep-linked. This presses the build's own "Skip to recommendation" control once,
-      // then drops the query so a reload or Restart returns to the normal intro.
+      // (the comparison rewrites location.hash on scroll), so no stage can be deep-linked.
+      // Instead this presses the build's own controls in order, then drops the query so a
+      // reload or Restart returns to the normal intro. Two entries:
+      //
+      //   ?start=sample    "Skip to recommendation"  -> the finished profile
+      //   ?start=compare   that, then "Find my boards" -> the three-board comparison
+      //
+      // Chained rather than one jump because the comparison is computed from the profile;
+      // there is no control that reaches it from the intro. Each stage waits for its own
+      // control to mount, so the budget restarts after every press.
       (function () {
-        if (!/(^|[?&])start=sample($|&)/.test(location.search)) return;
-        var started = Date.now();
-        (function press() {
-          var btn = Array.prototype.find.call(
+        var mode = /(^|[?&])start=(sample|compare)($|&)/.exec(location.search);
+        if (!mode) return;
+
+        var steps = [function () {
+          return Array.prototype.find.call(
             document.querySelectorAll('.protoctl__btn'),
             function (b) { return /skip/i.test(b.textContent || ''); }
           );
+        }];
+        if (mode[2] === 'compare') {
+          steps.push(function () { return document.querySelector('.profile__gobtn'); });
+        }
+
+        var started = Date.now();
+        (function press() {
+          var btn = steps[0]();
           if (btn) {
             btn.click();
-            history.replaceState(null, '', location.pathname + location.hash);
-            return;
+            steps.shift();
+            if (!steps.length) {
+              history.replaceState(null, '', location.pathname + location.hash);
+              return;
+            }
+            started = Date.now();   // the next control has its own 8s to appear
           }
           // setTimeout rather than rAF: a demo opened in a background tab paints
           // nothing, and the entry should still be waiting when it is brought forward.
