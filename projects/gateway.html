@@ -151,7 +151,9 @@
     .sf-outputs span {
       font-size: 15px;
       color: var(--text);
-      background: #262626;
+      /* same value its .sf-node siblings use, so the chip tracks the page
+         surface instead of sitting on a fixed grey (#262626 on the old base) */
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.32);
       border-radius: 10px;
       padding: 14px 22px;
@@ -203,7 +205,7 @@
       })(window, document, "clarity", "script", "yej298a69u");
   </script>
 </head>
-<body>
+<body data-starfield="quiet">
 
   <header class="nav">
     <a href="../index.html" class="nav-logo">Roy Vanounou</a>
@@ -495,6 +497,7 @@
     <button class="lightbox-close" id="lightbox-close" aria-label="Close">&#x2715;</button>
     <img src="" alt="" id="lightbox-img">
   </div>
+  <script src="../starfield.js"></script>
   <script src="../site.js"></script>
 
 </body>

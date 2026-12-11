@@ -4,6 +4,7 @@
 
 :root {
   --bg: #1a1a1a;
+  --bg-rgb: 26, 26, 26;   /* --bg as channels, for rgba() fades that need the page colour */
   --bg2: #222222;
   --border: #2a2a2a;
   --text: #ffffff;
@@ -21,6 +22,84 @@ body {
   font-family: var(--font);
   font-weight: 300;
   -webkit-font-smoothing: antialiased;
+}
+
+/* ── NIGHT SKY BACKGROUND ──
+   Opt-in per page through <body data-starfield>: bare on the homepage, "quiet"
+   on every other page. starfield.js reads that value and runs the stars one stop
+   down for "quiet" — this block is identical either way, because what changes
+   between pages is the light in the sky, not the surface under it. The script
+   injects the canvas; this block darkens the surface it sits on and keeps
+   everything painted above it legible. Drop the attribute and the page is back
+   to the standard #1a1a1a surface with nothing else changed.
+
+   The base goes near-black with a cold cast: that is what reads as night rather
+   than as switched-off grey, and it gives thin stars room to register. Every
+   other surface token moves with it by exactly the step it had from #1a1a1a —
+   the hairline +16, the raised panel +8 — so dividers and panels keep the weight
+   they were drawn at instead of gaining contrast for free on a darker ground. */
+body[data-starfield] {
+  --bg: #101217;
+  --bg-rgb: 16, 18, 23;
+  --bg2: #181a1f;
+  --border: #202227;
+}
+
+/* The canvas: fixed, behind everything, inert. inset: 0 rather than 100vw/100vh —
+   viewport units here widen the layout viewport on mobile. z-index: -1 sits above
+   the page background (painted by the root) and below every bit of content. */
+.starfield {
+  position: fixed;
+  inset: 0;
+  width: 100%;         /* a canvas is a replaced element: inset alone would leave  */
+  height: 100%;        /* it at its intrinsic 300×150 instead of filling the frame */
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+}
+
+/* The fixed header must stay opaque enough to read while content scrolls under
+   it, but a solid bar punches a starless strip across the sky. Glass keeps both:
+   the stars read through it, softened, and the content under it blurs away. */
+body[data-starfield] .nav {
+  background: rgba(16, 18, 23, 0.72);   /* --bg at 72% */
+  -webkit-backdrop-filter: blur(14px) saturate(118%);
+  backdrop-filter: blur(14px) saturate(118%);
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+  body[data-starfield] .nav { background: var(--bg); }
+}
+
+/* Between 641 and 1100px the workflow map becomes a second sticky bar directly
+   under the nav. Left solid it would cut a starless strip across the sky right
+   below a glass one; matched, the two read as one surface. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  body[data-starfield] .wf-map {
+    background: rgba(16, 18, 23, 0.72);
+    -webkit-backdrop-filter: blur(14px) saturate(118%);
+    backdrop-filter: blur(14px) saturate(118%);
+  }
+  @supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    body[data-starfield] .wf-map { background: var(--bg); }
+  }
+}
+
+/* The hero's glow stays — it is part of the page's identity — but pulled back so
+   it reads as a distant nebula behind the stars instead of two effects competing
+   for the same corner.
+
+   Worth knowing before anyone reaches for these numbers again: this layer is far
+   quieter on screen than its alphas suggest. Its own grain filter ends in
+   feComposite operator="in", which costs it roughly 8× — measured on the rendered
+   page, the whole range from alpha 0.12 to 0.8 moves the corner by about two RGB
+   values in total, and the original 0.26 lifted it by 0.7. The response is linear
+   in alpha, so 0.20 and 0.155 are a real reduction of about a quarter; it is just
+   a quarter of very little. If this glow should actually read as a nebula, the
+   lever is the filter, not the alpha. */
+body[data-starfield] .hero::before {
+  background:
+    radial-gradient(ellipse 55% 65% at 5% 100%, rgba(123, 47, 190, 0.20) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 95% 0%, rgba(0, 122, 255, 0.155) 0%, transparent 60%);
 }
 
 /* ── SCROLLBAR — subtle, thin, still functional ── */
