@@ -67,6 +67,57 @@
       }
     </style>
     <style>
+      /* Portfolio exit - added for designeroy.com, not part of the product build.
+         The prototype has no way out of itself: its own "Your profile" link only steps
+         back one stage, and anyone who opened designeroy.com/quiver-demo directly has
+         nothing to return to at all. A fixed sibling of #root rather than anything
+         inside the app, so it survives every stage - only the comparison renders a
+         topbar; the intro and the profile have none - and the bundle's markup stays
+         untouched.
+
+         Sized and placed to land in the topbar's right-hand slot, which the app renders
+         as an empty spacer, so on the comparison it reads as part of the bar. It keeps
+         a solid paper fill because on the other two stages content scrolls underneath
+         it, and paper on paper is invisible where the bar is already there. Every value
+         below is one of the build's own tokens. */
+      .exitdemo {
+        position: fixed;
+        top: calc((var(--topbar-h) - 34px) / 2);
+        right: var(--gutter);
+        z-index: 40;            /* over the prototype bar (30), under the entry gate (100) */
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--paper);
+        border: 1px solid var(--rule-strong);
+        border-radius: 999px;
+        color: var(--ink-2);
+        /* the chips' own hover transition, so it reads as native rather than bolted on */
+        transition: color var(--dur-1) var(--ease-out),
+                    border-color var(--dur-1) var(--ease-out);
+      }
+      .exitdemo:hover { border-color: var(--tide); color: var(--tide-ink); }
+      .exitdemo:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      .exitdemo svg { display: block; }
+
+      /* That right-hand slot is only empty while the bar has room. Measured on the
+         comparison: 356px spare at 1280, 227px at 1000, and none at all from 900 down,
+         where the 466px stage nav takes the whole bar and the button would sit on top
+         of "Tail & Fins". Below that it steps out of the bar and sits under it instead.
+         Scoped with :has() to the one stage that renders a topbar, so the intro and the
+         profile - which render none - keep the button where their content is clear. */
+      @media (max-width: 999px) {
+        #root:has(.topbar) + .exitdemo { top: calc(var(--topbar-h) + 10px); }
+        /* Without :has(), step every stage down: a button under the bar is a small
+           cost, one landing on the stage nav is not. */
+        @supports not selector(:has(*)) {
+          .exitdemo { top: calc(var(--topbar-h) + 10px); }
+        }
+      }
+    </style>
+    <style>
       /* Mobile fallback - added for designeroy.com, not part of the product build.
          The prototype is desktop-first by intent; these rules make a phone visit
          coherent rather than broken. Presentation only: the bundle's stylesheet and
@@ -323,6 +374,18 @@
   <body>
     <div id="root"></div>
 
+    <!-- Portfolio exit - added for designeroy.com, not part of the product build.
+         A real link rather than a close button: the four entries from the case study
+         are rel="noopener", so window.opener is null and window.close() would be
+         refused, and a visitor who arrived at the demo directly has no tab to close. -->
+    <a class="exitdemo" href="../projects/quiver.html"
+       title="Back to the case study" aria-label="Leave the demo and return to the case study">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+           stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M2 2l8 8M10 2l-8 8"/>
+      </svg>
+    </a>
+
     <!-- Desktop-first entry gate - added for designeroy.com, not part of the product
          build. Static markup so it can paint before React boots; revealed only by the
          script below. A sibling of #root, so "Continue anyway" is a pure dismiss: the
@@ -474,21 +537,48 @@
         var mode = /(^|[?&])start=(sample|compare)($|&)/.exec(location.search);
         if (!mode) return;
 
-        var steps = [function () {
-          return Array.prototype.find.call(
-            document.querySelectorAll('.protoctl__btn'),
-            function (b) { return /skip/i.test(b.textContent || ''); }
-          );
+        var steps = [{
+          find: function () {
+            return Array.prototype.find.call(
+              document.querySelectorAll('.protoctl__btn'),
+              function (b) { return /skip/i.test(b.textContent || ''); }
+            );
+          }
         }];
         if (mode[2] === 'compare') {
-          steps.push(function () { return document.querySelector('.profile__gobtn'); });
+          // flatten: see the note at the press below
+          steps.push({ flatten: true, find: function () { return document.querySelector('.profile__gobtn'); } });
         }
 
         var started = Date.now();
         (function press() {
-          var btn = steps[0]();
+          var step = steps[0];
+          var btn = step.find();
           if (btn) {
+            // The profile -> comparison transition is a staged pause rather than work:
+            // this one click schedules three timers in a single tick - 850, 1650 and
+            // 2450ms - to play the board rack, and the last of them mounts the
+            // comparison. Someone who clicked "Compare the boards yourself" has already
+            // met that rack as a figure in the case study and asked for the result, so
+            // here the pause is only a wait. Flattening the timers that this click
+            // schedules collapses it without touching the bundle: order is preserved,
+            // since 0ms timers still fire in the order they were set.
+            //
+            // The wrapper goes on immediately before the click and comes off on the
+            // next macrotask - later than any microtask React might flush its state in,
+            // and earlier than anything else in the app runs. The 100ms floor leaves
+            // short timers alone, this poll loop's own 50ms included.
+            var realSetTimeout = window.setTimeout;
+            if (step.flatten) {
+              window.setTimeout = function (fn, ms) {
+                return realSetTimeout.call(window, fn, (typeof ms === 'number' && ms >= 100) ? 0 : ms);
+              };
+            }
             btn.click();
+            // Queued after the click, so it is behind anything the click queued.
+            if (step.flatten) {
+              realSetTimeout.call(window, function () { window.setTimeout = realSetTimeout; }, 0);
+            }
             steps.shift();
             if (!steps.length) {
               history.replaceState(null, '', location.pathname + location.hash);
