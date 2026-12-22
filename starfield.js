@@ -15,6 +15,9 @@
                               layout and depths: leaving the homepage reads as
                               the same sky dimmed, not as a different one.
 
+   Touch phones and tablets then take the page's intensity down a further step
+   (see DEVICE below); desktop, at any window width, is left exactly as is.
+
    Three behaviours, in order of how often they are seen:
 
    1. AT REST the field is completely still. No drift, no twinkle. A background
@@ -90,15 +93,53 @@
   // brighter per pixel, so length and alpha together are what actually lower the
   // total light thrown: ~18px at 0.6 alpha is 59% of the homepage's 26px.
   var QUIET = (document.body.getAttribute('data-starfield') || '').trim() === 'quiet';
-  if (QUIET) {
-    for (var qi = 0; qi < CFG.layers.length; qi++) {
-      var qa = CFG.layers[qi].a;
-      CFG.layers[qi].a = [qa[0] * 0.60, qa[1] * 0.60];
+  var PAGE = QUIET
+    ? { a: 0.60, glow: 0.35, exposure: 0.80, streak: 18 / 26, density: 1 }
+    : { a: 1,    glow: 1,    exposure: 1,    streak: 1,       density: 1 };
+
+  // ── Device intensity ──────────────────────────────────────────────────────
+  // On a phone the sky sits beside smaller text, and touch momentum keeps the
+  // scroll fast for whole seconds, so trails stay lit far longer than under a
+  // wheel. Touch devices get the same sky turned down: dimmer, fewer stars and,
+  // above all, shorter trails. Parallax is left alone — that is the quiet,
+  // atmospheric movement worth keeping. Gated on a coarse pointer without hover,
+  // so a narrow desktop window keeps the desktop sky exactly as it is.
+  // These multiply on top of PAGE, so the homepage stays brighter than the rest.
+  var DEVICE = {
+    desktop: { a: 1,    glow: 1,   exposure: 1,    streak: 1,   density: 1   },
+    tablet:  { a: 0.82, glow: 0.7, exposure: 0.85, streak: 0.8, density: 1   },
+    mobile:  { a: 0.65, glow: 0.5, exposure: 0.7,  streak: 0.6, density: 0.8 }
+  };
+  // On a touch device no star drops below this, so quiet pages, already one
+  // stop down, keep a visible far layer instead of fading to nothing. It sits
+  // under every desktop value, so desktop is never touched by it.
+  var TOUCH_MIN_A = 0.10;
+
+  var touchMQ  = window.matchMedia ? window.matchMedia('(hover: none) and (pointer: coarse)') : null;
+  var mobileMQ = window.matchMedia ? window.matchMedia('(max-width: 640px)') : null;
+  function deviceTier() {
+    if (!touchMQ || !touchMQ.matches) return 'desktop';
+    return mobileMQ && mobileMQ.matches ? 'mobile' : 'tablet';
+  }
+
+  // Every tuned value is rebuilt from the untouched originals, so a rotation
+  // from phone to tablet width never compounds one reduction on another.
+  var BASE = JSON.parse(JSON.stringify(CFG));
+  var tier = '';
+  function tune(t) {
+    var d = DEVICE[t];
+    var k = PAGE.a * d.a;
+    for (var i = 0; i < CFG.layers.length; i++) {
+      var ba = BASE.layers[i].a;
+      CFG.layers[i].a = [ba[0] * k, ba[1] * k];
     }
-    CFG.beaconA    = [CFG.beaconA[0]    * 0.60, CFG.beaconA[1]    * 0.60];
-    CFG.beaconGlow = [CFG.beaconGlow[0] * 0.35, CFG.beaconGlow[1] * 0.35];
-    CFG.exposure  *= 0.80;
-    CFG.maxStreak  = 18;
+    CFG.beaconA    = [BASE.beaconA[0] * k, BASE.beaconA[1] * k];
+    CFG.beaconGlow = [BASE.beaconGlow[0] * PAGE.glow * d.glow, BASE.beaconGlow[1] * PAGE.glow * d.glow];
+    CFG.exposure   = BASE.exposure  * PAGE.exposure * d.exposure;
+    CFG.maxStreak  = BASE.maxStreak * PAGE.streak   * d.streak;
+    CFG.density    = BASE.density   * PAGE.density  * d.density;
+    CFG.minA       = t === 'desktop' ? 0 : TOUCH_MIN_A;
+    tier = t;
   }
 
   var TAU = Math.PI * 2;
@@ -168,7 +209,7 @@
           stars.push({
             x: x, y: y,
             r: lerp(L.r[0], L.r[1], rnd()),
-            a: lerp(L.a[0], L.a[1], rnd()),
+            a: Math.max(CFG.minA, lerp(L.a[0], L.a[1], rnd())),
             d: L.depth,
             glow: 0
           });
@@ -222,7 +263,10 @@
 
     // Rebuild only on a real change of shape — a width shift or a viewport that
     // has outgrown the field. Height alone (the address bar) never rebuilds.
-    var needsBuild = !stars.length ||
+    var t = deviceTier();
+    var tierChanged = t !== tier;
+    if (tierChanged) tune(t);
+    var needsBuild = !stars.length || tierChanged ||
                      Math.abs(vw - builtW) > builtW * 0.18 ||
                      vh > fieldH - 60 ||
                      vh < builtH * 0.55;
